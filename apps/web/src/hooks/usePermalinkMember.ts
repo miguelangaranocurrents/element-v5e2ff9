@@ -102,8 +102,11 @@ export const usePermalinkMember = (
     // If it cannot be initially determined, it will be looked up later by a memo hook.
     const shouldLookUpUser = type && [PillType.UserMention, PillType.EventInSameRoom].includes(type);
     const userId = determineUserId(type, parseResult, event);
+    // Always prefer the live room member: it may only become available after the first render
+    // (e.g. once the room state has synced), and must not be shadowed by a stale initial value.
     const userInRoom = shouldLookUpUser && userId && targetRoom ? determineMember(userId, targetRoom, context) : null;
-    const [member, setMember] = useState<RoomMember | null>(userInRoom);
+    const [fetchedMember, setFetchedMember] = useState<RoomMember | null>(null);
+    const member = userInRoom ?? fetchedMember;
 
     useEffect(() => {
         if (!shouldLookUpUser || !userId || member) {
@@ -116,7 +119,7 @@ export const usePermalinkMember = (
 
             if (fetchedProfile) {
                 const newMember = createMemberFromProfile(userId, fetchedProfile);
-                setMember(newMember);
+                setFetchedMember(newMember);
             }
         };
 
